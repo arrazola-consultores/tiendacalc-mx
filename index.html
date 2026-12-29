@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TiendaCalc MX" />
+  <meta name="description" content="TiendaCalc MX — Calculadora de mostrador con historial de suma, báscula a granel sin catálogos, y equivalencias de medidas para tiendita." />
+  <title>TiendaCalc MX — Calculadora y Granel para Mostrador</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header: Ultra-clean, ONLY 3 tabs + senior-friendly toggles -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">🧮</div>
+        <div class="brand-text">
+          <h1>TiendaCalc MX</h1>
+          <span class="brand-sub">Calculadora · Granel · Equivalencias</span>
+        </div>
+      </div>
+
+      <nav class="main-nav" role="tablist" aria-label="Herramientas">
+        <button class="nav-tab active" data-tab="calc" role="tab" aria-selected="true" id="tabBtn-calc">
+          <span>🧮 Calculadora</span>
+          <kbd>F1</kbd>
+        </button>
+        <button class="nav-tab" data-tab="granel" role="tab" aria-selected="false" id="tabBtn-granel">
+          <span>⚖️ Granel (Kg / g)</span>
+          <kbd>F2</kbd>
+        </button>
+        <button class="nav-tab" data-tab="medidas" role="tab" aria-selected="false" id="tabBtn-medidas">
+          <span>📏 Medidas y Cajas</span>
+          <kbd>F3</kbd>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="installPwaBtn" class="btn btn-primary btn-sm hidden" title="Instalar como aplicación">
+          📲 Instalar App
+        </button>
+        <button id="totalBadgeBtn" class="total-badge-btn hidden" title="Ir a la calculadora para ver tu suma">
+          <span>Suma:</span>
+          <strong id="topbarSumVal" class="mono">$0.00</strong>
+        </button>
+        <button id="largeTextBtn" class="tool-pill" title="Agrandar letras y números para leer más fácil" aria-pressed="false">
+          A+ Grande
+        </button>
+        <button id="voiceToggleBtn" class="tool-pill" title="Activar voz para escuchar totales y gramos" aria-pressed="false">
+          🔇 Voz
+        </button>
+        <button id="themeToggleBtn" class="icon-btn" title="Cambiar modo claro / oscuro" aria-label="Cambiar tema">
+          🌙
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+
+      <!-- ==================== TAB 1: CALCULADORA CON HISTORIAL ==================== -->
+      <section id="tab-calc" class="tab-panel active" role="tabpanel">
+        <div class="calc-layout">
+          <!-- Left: Giant Tactile Calculator -->
+          <div class="card calc-card">
+            <div class="calc-screen">
+              <div class="calc-screen-top">
+                <span class="calc-label">Pantalla</span>
+                <span id="calcExpr" class="calc-expr mono">&nbsp;</span>
+              </div>
+              <div class="calc-display-row">
+                <span class="currency-prefix">$</span>
+                <div id="calcDisplay" class="calc-display mono">0</div>
+              </div>
+              <div class="calc-tip">
+                Puedes escribir ej. <code>3 × 18.5</code> y pulsar <strong>Sumar a la lista</strong> (o <kbd>Enter</kbd>)
+              </div>
+            </div>
+
+            <div class="keypad" id="calcKeypad">
+              <button class="key key-clear" data-key="C" title="Borrar pantalla (Esc)">C</button>
+              <button class="key key-clear" data-key="BACK" title="Borrar último número">⌫</button>
+              <button class="key key-op" data-key="%" title="Porcentaje">%</button>
+              <button class="key key-op" data-key="/" title="Dividir">÷</button>
+
+              <button class="key" data-key="7">7</button>
+              <button class="key" data-key="8">8</button>
+              <button class="key" data-key="9">9</button>
+              <button class="key key-op" data-key="*" title="Multiplicar">×</button>
+
+              <button class="key" data-key="4">4</button>
+              <button class="key" data-key="5">5</button>
+              <button class="key" data-key="6">6</button>
+              <button class="key key-op" data-key="-" title="Restar">−</button>
+
+              <button class="key" data-key="1">1</button>
+              <button class="key" data-key="2">2</button>
+              <button class="key" data-key="3">3</button>
+              <button class="key key-op" data-key="+" title="Sumar">+</button>
+
+              <button class="key" data-key="0">0</button>
+              <button class="key" data-key="00">00</button>
+              <button class="key" data-key=".">.</button>
+              <button class="key key-eq" data-key="=" title="Ver resultado">=</button>
+
+              <button class="key key-add-sum" id="addToTapeBtn">
+                <span>＋ Sumar a la lista</span>
+                <kbd>Enter</kbd>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: Live Tape / Sum History + Quick Change -->
+          <div class="card tape-card">
+            <div class="tape-header">
+              <div class="tape-title-group">
+                <h2>🧾 Lista de lo que vas sumando</h2>
+                <span id="tapeCount" class="count-pill">0 renglones</span>
+              </div>
+              <div class="tape-header-btns">
+                <button id="toggleHistoryBtn" class="btn btn-soft btn-sm" title="Ver cuentas anteriores">
+                  🕒 Anteriores (<span id="pastCount">0</span>)
+                </button>
+                <button id="newSumBtn" class="btn btn-amber-soft btn-sm" title="Guardar esta suma en el historial y empezar en cero">
+                  🔄 Nueva suma
+                </button>
+              </div>
+            </div>
+
+            <!-- Live Tape List -->
+            <div id="tapeList" class="tape-list"></div>
+
+            <!-- Rounding + Grand Total -->
+            <div class="tape-total-box">
+              <div class="tape-total-top">
+                <label class="round-toggle">
+                  <input type="checkbox" id="round50Toggle" />
+                  <span>Redondear a $0.50</span>
+                </label>
+                <button id="speakTotalBtn" class="btn btn-ghost btn-xs" title="Escuchar el total en voz alta">🔊 Leer total</button>
+              </div>
+              <div id="exactBeforeRound" class="exact-sub mono hidden">Exacto: $0.00</div>
+              <div class="grand-total-row">
+                <span>TOTAL</span>
+                <strong id="tapeGrandTotal" class="mono">$0.00</strong>
+              </div>
+            </div>
+
+            <!-- Simple Quick Change Calculator -->
+            <div class="change-card">
+              <div class="change-input-row">
+                <label for="paidInput">¿Con cuánto paga?</label>
+                <div class="money-box">
+                  <span>$</span>
+                  <input type="number" id="paidInput" min="0" step="0.5" placeholder="0" class="mono" />
+                </div>
+                <button id="clearPaidBtn" class="btn btn-ghost btn-xs" title="Limpiar pago">✕</button>
+              </div>
+              <div class="bills-grid">
+                <button class="bill-btn" data-bill="20">$20</button>
+                <button class="bill-btn" data-bill="50">$50</button>
+                <button class="bill-btn" data-bill="100">$100</button>
+                <button class="bill-btn" data-bill="200">$200</button>
+                <button class="bill-btn" data-bill="500">$500</button>
+                <button class="bill-btn" data-bill="1000">$1000</button>
+              </div>
+              <div id="changeBanner" class="change-banner neutral">
+                <span id="changeLabel">Cambio a dar</span>
+                <strong id="changeValue" class="mono">$0.00</strong>
+              </div>
+            </div>
+
+            <!-- Past Calculations Drawer -->
+            <div id="pastHistoryPanel" class="past-history hidden">
+              <div class="past-history-header">
+                <h3>🕒 Historial de cuentas anteriores</h3>
+                <button id="clearAllPastBtn" class="btn btn-ghost-danger btn-xs">Borrar historial</button>
+              </div>
+              <div id="pastHistoryList" class="past-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: GRANEL SIN CATÁLOGO ==================== -->
+      <section id="tab-granel" class="tab-panel" role="tabpanel">
+        <div class="granel-grid">
+          <!-- Left / Main: Step 1 Price per Kg + Step 2 Weight or Money -->
+          <div class="card granel-main-card">
+            <!-- Step 1: Price per Kilo -->
+            <div class="step-box">
+              <div class="step-header">
+                <span class="step-num">1</span>
+                <div>
+                  <h2>¿Cuánto cuesta el KILO?</h2>
+                  <p class="step-hint">Arroz, azúcar, frijol, tomate, jamón, huevo... escribe solo el precio del kilo</p>
+                </div>
+              </div>
+              <div class="price-kg-row">
+                <div class="money-box giant">
+                  <span>$</span>
+                  <input type="number" id="granelPriceKg" min="0" step="0.5" value="36" class="mono" inputmode="decimal" />
+                  <span class="unit-suffix">/ kilo</span>
+                </div>
+                <div class="quick-prices">
+                  <span class="quick-label">Precios rápidos:</span>
+                  <button class="chip" data-pkg="24">$24</button>
+                  <button class="chip" data-pkg="32">$32</button>
+                  <button class="chip" data-pkg="36">$36</button>
+                  <button class="chip" data-pkg="40">$40</button>
+                  <button class="chip" data-pkg="45">$45</button>
+                  <button class="chip" data-pkg="48">$48</button>
+                  <button class="chip" data-pkg="60">$60</button>
+                  <button class="chip" data-pkg="120">$120</button>
+                  <button class="chip" data-pkg="180">$180</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 2: Choose Mode -->
+            <div class="step-box" style="margin-top:16px;">
+              <div class="step-header">
+                <span class="step-num">2</span>
+                <div>
+                  <h2>¿Qué quieres calcular?</h2>
+                </div>
+              </div>
+
+              <div class="mode-switch" role="tablist">
+                <button class="mode-btn active" id="btnModeWeight" data-mode="weight">
+                  ⚖️ Tengo el peso → ¿Cuánto cobrar?
+                </button>
+                <button class="mode-btn" id="btnModeMoney" data-mode="money">
+                  💵 Piden en pesos → ¿Cuántos gramos pesar?
+                </button>
+              </div>
+
+              <!-- MODE A: WEIGHT -> MONEY -->
+              <div id="panelByWeight" class="mode-content">
+                <div class="dual-inputs">
+                  <div class="field-box">
+                    <label for="inputGrams">Peso en GRAMOS (g)</label>
+                    <input type="number" id="inputGrams" min="0" step="10" value="500" class="input-giant mono" inputmode="decimal" />
+                  </div>
+                  <div class="field-box">
+                    <label for="inputKilos">o en KILOS (kg)</label>
+                    <input type="number" id="inputKilos" min="0" step="0.05" value="0.500" class="input-giant mono" inputmode="decimal" />
+                  </div>
+                </div>
+
+                <div class="chips-title">Toca un peso común:</div>
+                <div class="big-chips">
+                  <button class="big-chip" data-grams="100"><strong>100 g</strong><span>0.100 kg</span></button>
+                  <button class="big-chip" data-grams="125"><strong>⅛ kg</strong><span>125 g</span></button>
+                  <button class="big-chip" data-grams="200"><strong>200 g</strong><span>0.200 kg</span></button>
+                  <button class="big-chip" data-grams="250"><strong>¼ kg</strong><span>250 g</span></button>
+                  <button class="big-chip" data-grams="300"><strong>300 g</strong><span>0.300 kg</span></button>
+                  <button class="big-chip" data-grams="500"><strong>½ kg</strong><span>500 g</span></button>
+                  <button class="big-chip" data-grams="750"><strong>¾ kg</strong><span>750 g</span></button>
+                  <button class="big-chip" data-grams="1000"><strong>1 kg</strong><span>1000 g</span></button>
+                  <button class="big-chip" data-grams="1500"><strong>1½ kg</strong><span>1500 g</span></button>
+                  <button class="big-chip" data-grams="2000"><strong>2 kg</strong><span>2000 g</span></button>
+                </div>
+
+                <div class="result-hero green">
+                  <div>
+                    <span class="result-eyebrow">SE COBRA</span>
+                    <div id="outWeightMoney" class="result-giant mono">$18.00</div>
+                    <div id="outWeightDetail" class="result-sub mono">Redondeado a $0.50: $18.00 · (500 g a $36.00/kg)</div>
+                  </div>
+                  <div class="result-actions">
+                    <button id="addWeightExactBtn" class="btn btn-primary btn-lg">
+                      ＋ Sumar a la calculadora
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- MODE B: MONEY -> WEIGHT -->
+              <div id="panelByMoney" class="mode-content hidden">
+                <div class="field-box">
+                  <label for="inputPesos">¿De cuántos PESOS pidió el cliente?</label>
+                  <div class="money-box giant">
+                    <span>$</span>
+                    <input type="number" id="inputPesos" min="0" step="1" value="15" class="mono" inputmode="decimal" />
+                    <span class="unit-suffix">pesos</span>
+                  </div>
+                </div>
+
+                <div class="chips-title">Montos típicos ("Deme $... de ..."):</div>
+                <div class="big-chips money-chips">
+                  <button class="big-chip" data-pesos="5"><strong>$5</strong></button>
+                  <button class="big-chip" data-pesos="10"><strong>$10</strong></button>
+                  <button class="big-chip" data-pesos="15"><strong>$15</strong></button>
+                  <button class="big-chip" data-pesos="20"><strong>$20</strong></button>
+                  <button class="big-chip" data-pesos="25"><strong>$25</strong></button>
+                  <button class="big-chip" data-pesos="30"><strong>$30</strong></button>
+                  <button class="big-chip" data-pesos="40"><strong>$40</strong></button>
+                  <button class="big-chip" data-pesos="50"><strong>$50</strong></button>
+                  <button class="big-chip" data-pesos="100"><strong>$100</strong></button>
+                </div>
+
+                <div class="result-hero amber">
+                  <div>
+                    <span class="result-eyebrow">PONER EN LA BÁSCULA</span>
+                    <div id="outMoneyGrams" class="result-giant mono">417 g</div>
+                    <div id="outMoneyKilos" class="result-sub mono">En kilos: 0.417 kg · (Por $15.00 a $36.00/kg)</div>
+                  </div>
+                  <div class="result-actions">
+                    <button id="addMoneyExactBtn" class="btn btn-primary btn-lg">
+                      ＋ Sumar $15.00 a la calculadora
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Live Cheat-Sheet Table for the entered $/kg -->
+          <div class="card granel-sheet-card">
+            <h2>📋 Tabla rápida a <span id="sheetPriceTitle" class="mono text-primary">$36.00</span> / kg</h2>
+            <p class="step-hint" style="margin-bottom:12px;">Toca <strong>+ Sumar</strong> en cualquier renglón para pasarlo directo a la calculadora</p>
+
+            <h3 class="mini-heading">Por peso (fracciones de kilo)</h3>
+            <table class="equiv-table">
+              <thead><tr><th>Peso</th><th>Cuesta</th><th></th></tr></thead>
+              <tbody id="sheetByWeight"></tbody>
+            </table>
+
+            <h3 class="mini-heading" style="margin-top:16px;">Por dinero ("Deme $...")</h3>
+            <table class="equiv-table">
+              <thead><tr><th>Dinero</th><th>Pesar</th><th></th></tr></thead>
+              <tbody id="sheetByMoney"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: OTRAS MEDIDAS Y EQUIVALENCIAS ==================== -->
+      <section id="tab-medidas" class="tab-panel" role="tabpanel">
+        <div class="medidas-grid">
+          <!-- 1. Litros / Mililitros (aceite, cloro, fabuloso, leche, crema) -->
+          <div class="card">
+            <div class="card-title-icon">🧴</div>
+            <h2>Litros y Mililitros</h2>
+            <p class="step-hint">Cloro, suavizante, aceite, leche o cualquier líquido suelto</p>
+
+            <div class="field-box" style="margin-top:12px;">
+              <label for="litPrice">Precio por LITRO ($/L)</label>
+              <div class="money-box">
+                <span>$</span>
+                <input type="number" id="litPrice" min="0" step="0.5" value="24" class="mono" />
+              </div>
+            </div>
+
+            <div class="dual-inputs" style="margin-top:10px;">
+              <div class="field-box">
+                <label for="litMl">Mililitros (ml)</label>
+                <input type="number" id="litMl" min="0" step="50" value="500" class="mono" />
+              </div>
+              <div class="field-box">
+                <label for="litMoney">o pide en pesos ($)</label>
+                <input type="number" id="litMoney" min="0" step="1" placeholder="Ej. 10" class="mono" />
+              </div>
+            </div>
+
+            <div class="quick-row-chips">
+              <button class="chip" data-ml="250">¼ L (250ml)</button>
+              <button class="chip" data-ml="500">½ L (500ml)</button>
+              <button class="chip" data-ml="750">¾ L (750ml)</button>
+              <button class="chip" data-ml="1000">1 Litro</button>
+            </div>
+
+            <div class="mini-result-box">
+              <div>
+                <span class="mini-res-lbl" id="litResLabel">Total por 500 ml</span>
+                <strong id="litResValue" class="mono">$12.00</strong>
+              </div>
+              <button id="addLitToCalcBtn" class="btn btn-primary btn-sm">＋ Sumar</button>
+            </div>
+          </div>
+
+          <!-- 2. Cajas / Rejas / Docenas -> Por pieza -->
+          <div class="card">
+            <div class="card-title-icon">🥚</div>
+            <h2>Rejas, Docenas y Cajas</h2>
+            <p class="step-hint">Huevo por tapa/docena, refrescos por caja o dulces por bolsa</p>
+
+            <div class="dual-inputs" style="margin-top:12px;">
+              <div class="field-box">
+                <label for="packPrice">Precio del paquete / caja ($)</label>
+                <div class="money-box">
+                  <span>$</span>
+                  <input type="number" id="packPrice" min="0" step="1" value="90" class="mono" />
+                </div>
+              </div>
+              <div class="field-box">
+                <label for="packTotalUnits">¿Cuántas piezas trae?</label>
+                <input type="number" id="packTotalUnits" min="1" step="1" value="30" class="mono" />
+              </div>
+            </div>
+
+            <div class="quick-row-chips">
+              <button class="chip" data-pack="6">Media docena (6)</button>
+              <button class="chip" data-pack="12">Docena (12)</button>
+              <button class="chip" data-pack="24">Caja (24)</button>
+              <button class="chip" data-pack="30">Reja huevo (30)</button>
+            </div>
+
+            <div class="field-box" style="margin-top:10px;">
+              <label for="packBuyQty">¿Cuántas piezas se lleva el cliente?</label>
+              <input type="number" id="packBuyQty" min="1" step="1" value="6" class="mono" />
+            </div>
+
+            <div class="mini-result-box">
+              <div>
+                <span class="mini-res-lbl" id="packUnitHint">Cada pieza sale a $3.00</span>
+                <strong id="packTotalValue" class="mono">$18.00</strong>
+              </div>
+              <button id="addPackToCalcBtn" class="btn btn-primary btn-sm">＋ Sumar</button>
+            </div>
+          </div>
+
+          <!-- 3. Porcentaje rápido (Descuento o Subida de precio) -->
+          <div class="card">
+            <div class="card-title-icon">🏷️</div>
+            <h2>Descuento o Ganancia (%)</h2>
+            <p class="step-hint">Calcula rápido cuánto quitar por descuento o cuánto subir a un precio</p>
+
+            <div class="dual-inputs" style="margin-top:12px;">
+              <div class="field-box">
+                <label for="pctBase">Precio original ($)</label>
+                <div class="money-box">
+                  <span>$</span>
+                  <input type="number" id="pctBase" min="0" step="0.5" value="100" class="mono" />
+                </div>
+              </div>
+              <div class="field-box">
+                <label for="pctVal">Porcentaje (%)</label>
+                <input type="number" id="pctVal" min="0" max="200" step="1" value="15" class="mono" />
+              </div>
+            </div>
+
+            <div class="quick-row-chips">
+              <button class="chip" data-pct="5">5%</button>
+              <button class="chip" data-pct="10">10%</button>
+              <button class="chip" data-pct="15">15%</button>
+              <button class="chip" data-pct="20">20%</button>
+              <button class="chip" data-pct="25">25%</button>
+              <button class="chip" data-pct="30">30%</button>
+            </div>
+
+            <div class="pct-results">
+              <div class="pct-tile">
+                <span>Con DESCUENTO (−<b class="pctEcho">15</b>%)</span>
+                <strong id="pctMinusOut" class="mono text-primary">$85.00</strong>
+                <button id="addPctMinusBtn" class="btn btn-soft btn-xs" style="margin-top:6px;">＋ Sumar</button>
+              </div>
+              <div class="pct-tile">
+                <span>Con AUMENTO (+<b class="pctEcho">15</b>%)</span>
+                <strong id="pctPlusOut" class="mono text-amber">$115.00</strong>
+                <button id="addPctPlusBtn" class="btn btn-soft btn-xs" style="margin-top:6px;">＋ Sumar</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Acordeón visual grande de Equivalencias de Tiendita -->
+          <div class="card">
+            <div class="card-title-icon">📖</div>
+            <h2>Equivalencias de Mostrador</h2>
+            <p class="step-hint">Guía rápida para consultar de un vistazo</p>
+
+            <div class="guide-grid">
+              <div class="guide-item"><strong>1 kilo (1 kg)</strong><span class="mono">= 1,000 gramos</span></div>
+              <div class="guide-item"><strong>¾ de kilo</strong><span class="mono">= 750 gramos</span></div>
+              <div class="guide-item"><strong>½ kilo</strong><span class="mono">= 500 gramos</span></div>
+              <div class="guide-item"><strong>¼ de kilo</strong><span class="mono">= 250 gramos</span></div>
+              <div class="guide-item"><strong>⅛ de kilo</strong><span class="mono">= 125 gramos</span></div>
+              <div class="guide-item"><strong>100 gramos</strong><span class="mono">= 0.100 kg</span></div>
+              <div class="guide-item"><strong>1 litro (1 L)</strong><span class="mono">= 1,000 ml</span></div>
+              <div class="guide-item"><strong>½ litro</strong><span class="mono">= 500 ml</span></div>
+              <div class="guide-item"><strong>¼ de litro</strong><span class="mono">= 250 ml</span></div>
+              <div class="guide-item"><strong>1 docena</strong><span class="mono">= 12 piezas</span></div>
+              <div class="guide-item"><strong>½ docena</strong><span class="mono">= 6 piezas</span></div>
+              <div class="guide-item"><strong>1 reja de huevo</strong><span class="mono">= 30 piezas</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Toast notifications -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

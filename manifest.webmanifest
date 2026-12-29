@@ -1,0 +1,30 @@
+{
+  "name": "TiendaCalc MX — Calculadora para Miscelánea y Abarrotes",
+  "short_name": "TiendaCalc MX",
+  "description": "Calculadora de mostrador, báscula a granel, lista de precios, libreta de fiado y corte de caja para misceláneas y tiendas de abarrotes.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f3ef",
+  "theme_color": "#0f766e",
+  "lang": "es-MX",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
