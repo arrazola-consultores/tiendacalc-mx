@@ -745,23 +745,44 @@ body.large-text .grand-total-row strong { font-size: 3rem; }
 .change-banner span { font-size: 0.88rem; font-weight: 800; text-transform: uppercase; }
 .change-banner strong { font-size: 1.85rem; font-weight: 900; }
 
+.active-tape-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mini-tape-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  background: var(--primary-soft);
+  border: 1px solid rgba(15, 118, 110, 0.25);
+  font-size: 0.8rem;
+  color: var(--ink);
+}
+
 /* Past History Drawer */
 .past-history {
-  border-top: 1.5px solid var(--border);
-  padding-top: 12px;
+  padding-top: 4px;
 }
 .past-history-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  gap: 8px;
+  margin-bottom: 10px;
 }
-.past-history-header h3 { font-size: 0.9rem; font-weight: 800; }
+.past-history-header h3 { font-size: 0.92rem; font-weight: 800; }
 .past-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-height: 220px;
+  gap: 8px;
+  max-height: 440px;
   overflow-y: auto;
 }
 .past-item {
@@ -769,13 +790,13 @@ body.large-text .grand-total-row strong { font-size: 3rem; }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 9px 11px;
-  border-radius: 9px;
+  padding: 10px 12px;
+  border-radius: 10px;
   background: var(--surface-2);
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   cursor: pointer;
 }
-.past-item:hover { border-color: var(--primary); }
+.past-item:hover { border-color: var(--primary); background: var(--primary-soft); }
 
 /* ==================== TAB 2: GRANEL SIN CATÁLOGO ==================== */
 .granel-grid {

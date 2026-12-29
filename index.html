@@ -69,6 +69,7 @@
           <!-- Left: Giant Tactile Calculator -->
           <div class="card calc-card">
             <div class="calc-screen">
+              <div id="miniTapeStrip" class="mini-tape-strip hidden" title="Últimos renglones sumados"></div>
               <div class="calc-screen-top">
                 <span class="calc-label">Pantalla</span>
                 <span id="calcExpr" class="calc-expr mono">&nbsp;</span>
@@ -78,7 +79,7 @@
                 <div id="calcDisplay" class="calc-display mono">0</div>
               </div>
               <div class="calc-tip">
-                Puedes escribir ej. <code>3 × 18.5</code> y pulsar <strong>Sumar a la lista</strong> (o <kbd>Enter</kbd>)
+                Pulsa <strong>=</strong> para guardar en historial · <strong>＋ Sumar a la lista</strong> (<kbd>Enter</kbd>) para ir acumulando
               </div>
             </div>
 
@@ -106,7 +107,7 @@
               <button class="key" data-key="0">0</button>
               <button class="key" data-key="00">00</button>
               <button class="key" data-key=".">.</button>
-              <button class="key key-eq" data-key="=" title="Ver resultado">=</button>
+              <button class="key key-eq" data-key="=" title="Ver resultado y guardar en historial">=</button>
 
               <button class="key key-add-sum" id="addToTapeBtn">
                 <span>＋ Sumar a la lista</span>
@@ -119,12 +120,12 @@
           <div class="card tape-card">
             <div class="tape-header">
               <div class="tape-title-group">
-                <h2>🧾 Lista de lo que vas sumando</h2>
+                <h2>🧾 Suma e Historial</h2>
                 <span id="tapeCount" class="count-pill">0 renglones</span>
               </div>
               <div class="tape-header-btns">
-                <button id="toggleHistoryBtn" class="btn btn-soft btn-sm" title="Ver cuentas anteriores">
-                  🕒 Anteriores (<span id="pastCount">0</span>)
+                <button id="toggleHistoryBtn" class="btn btn-soft btn-sm" title="Ver historial de operaciones y cuentas anteriores">
+                  🕒 Historial (<span id="pastCount">0</span>)
                 </button>
                 <button id="newSumBtn" class="btn btn-amber-soft btn-sm" title="Guardar esta suma en el historial y empezar en cero">
                   🔄 Nueva suma
@@ -132,56 +133,62 @@
               </div>
             </div>
 
-            <!-- Live Tape List -->
-            <div id="tapeList" class="tape-list"></div>
-
-            <!-- Rounding + Grand Total -->
-            <div class="tape-total-box">
-              <div class="tape-total-top">
-                <label class="round-toggle">
-                  <input type="checkbox" id="round50Toggle" />
-                  <span>Redondear a $0.50</span>
-                </label>
-                <button id="speakTotalBtn" class="btn btn-ghost btn-xs" title="Escuchar el total en voz alta">🔊 Leer total</button>
-              </div>
-              <div id="exactBeforeRound" class="exact-sub mono hidden">Exacto: $0.00</div>
-              <div class="grand-total-row">
-                <span>TOTAL</span>
-                <strong id="tapeGrandTotal" class="mono">$0.00</strong>
-              </div>
-            </div>
-
-            <!-- Simple Quick Change Calculator -->
-            <div class="change-card">
-              <div class="change-input-row">
-                <label for="paidInput">¿Con cuánto paga?</label>
-                <div class="money-box">
-                  <span>$</span>
-                  <input type="number" id="paidInput" min="0" step="0.5" placeholder="0" class="mono" />
-                </div>
-                <button id="clearPaidBtn" class="btn btn-ghost btn-xs" title="Limpiar pago">✕</button>
-              </div>
-              <div class="bills-grid">
-                <button class="bill-btn" data-bill="20">$20</button>
-                <button class="bill-btn" data-bill="50">$50</button>
-                <button class="bill-btn" data-bill="100">$100</button>
-                <button class="bill-btn" data-bill="200">$200</button>
-                <button class="bill-btn" data-bill="500">$500</button>
-                <button class="bill-btn" data-bill="1000">$1000</button>
-              </div>
-              <div id="changeBanner" class="change-banner neutral">
-                <span id="changeLabel">Cambio a dar</span>
-                <strong id="changeValue" class="mono">$0.00</strong>
-              </div>
-            </div>
-
-            <!-- Past Calculations Drawer -->
+            <!-- History Panel placed RIGHT AT THE TOP so clicking Historial shows immediately! -->
             <div id="pastHistoryPanel" class="past-history hidden">
               <div class="past-history-header">
-                <h3>🕒 Historial de cuentas anteriores</h3>
-                <button id="clearAllPastBtn" class="btn btn-ghost-danger btn-xs">Borrar historial</button>
+                <h3>🕒 Historial de operaciones y cuentas</h3>
+                <div style="display:flex; gap:6px;">
+                  <button id="closeHistoryBtn" class="btn btn-soft btn-xs">← Ver suma actual</button>
+                  <button id="clearAllPastBtn" class="btn btn-ghost-danger btn-xs">Borrar</button>
+                </div>
               </div>
               <div id="pastHistoryList" class="past-list"></div>
+            </div>
+
+            <!-- Active Tape Section -->
+            <div id="activeTapeSection" class="active-tape-section">
+              <!-- Live Tape List -->
+              <div id="tapeList" class="tape-list"></div>
+
+              <!-- Rounding + Grand Total -->
+              <div class="tape-total-box">
+                <div class="tape-total-top">
+                  <label class="round-toggle">
+                    <input type="checkbox" id="round50Toggle" />
+                    <span>Redondear a $0.50</span>
+                  </label>
+                  <button id="speakTotalBtn" class="btn btn-ghost btn-xs" title="Escuchar el total en voz alta">🔊 Leer total</button>
+                </div>
+                <div id="exactBeforeRound" class="exact-sub mono hidden">Exacto: $0.00</div>
+                <div class="grand-total-row">
+                  <span>TOTAL</span>
+                  <strong id="tapeGrandTotal" class="mono">$0.00</strong>
+                </div>
+              </div>
+
+              <!-- Simple Quick Change Calculator -->
+              <div class="change-card">
+                <div class="change-input-row">
+                  <label for="paidInput">¿Con cuánto paga?</label>
+                  <div class="money-box">
+                    <span>$</span>
+                    <input type="number" id="paidInput" min="0" step="0.5" placeholder="0" class="mono" />
+                  </div>
+                  <button id="clearPaidBtn" class="btn btn-ghost btn-xs" title="Limpiar pago">✕</button>
+                </div>
+                <div class="bills-grid">
+                  <button class="bill-btn" data-bill="20">$20</button>
+                  <button class="bill-btn" data-bill="50">$50</button>
+                  <button class="bill-btn" data-bill="100">$100</button>
+                  <button class="bill-btn" data-bill="200">$200</button>
+                  <button class="bill-btn" data-bill="500">$500</button>
+                  <button class="bill-btn" data-bill="1000">$1000</button>
+                </div>
+                <div id="changeBanner" class="change-banner neutral">
+                  <span id="changeLabel">Cambio a dar</span>
+                  <strong id="changeValue" class="mono">$0.00</strong>
+                </div>
+              </div>
             </div>
           </div>
         </div>

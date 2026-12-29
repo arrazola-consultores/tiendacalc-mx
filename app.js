@@ -207,12 +207,32 @@
       return;
     }
     if (key === '=') {
-      const res = safeEval(calcInput);
+      const rawExpr = calcInput.trim();
+      const res = safeEval(rawExpr);
       if (res === null) { toast('Operación no válida'); return; }
-      calcExpr = `${calcInput} =`;
-      calcInput = String(Math.round(res * 100) / 100);
+      const rounded = Math.round(res * 100) / 100;
+      const niceExpr = rawExpr.replace(/\*/g, ' × ').replace(/\//g, ' ÷ ').replace(/\+/g, ' + ').replace(/-/g, ' − ');
+      calcExpr = `${niceExpr} =`;
+      calcInput = String(rounded);
       justEvaluated = true;
+      // Auto-record every '=' calculation into History so users always see their operations!
+      if (/[+\-*/%]/.test(rawExpr)) {
+        const timeStr = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+        state.pastSums.unshift({
+          id: `op_${Date.now()}`,
+          kind: 'op',
+          time: timeStr,
+          expr: niceExpr,
+          total: rounded,
+          count: 1,
+          items: [{ id: `t_${Date.now()}`, amount: rounded, label: niceExpr, detail: `Operación ${timeStr}` }]
+        });
+        if (state.pastSums.length > 40) state.pastSums.length = 40;
+        saveState();
+        renderTape();
+      }
       updateCalcScreen();
+      speak(`Resultado ${moneyToWords(rounded)}`);
       return;
     }
     if (['+', '-', '*', '/', '%'].includes(key)) {
@@ -322,6 +342,22 @@
     $('exactBeforeRound').textContent = `Exacto sin redondeo: ${fmtMoney(exact)}`;
     $('tapeGrandTotal').textContent = fmtMoney(finalTotal);
 
+    // Mini-tape strip right inside calculator screen (super visible on phones!)
+    const mini = $('miniTapeStrip');
+    if (mini) {
+      if (state.tape.length > 0) {
+        const last = state.tape[state.tape.length - 1];
+        mini.classList.remove('hidden');
+        mini.innerHTML = `<span>🧾 Último: <b>${escapeHtml(last.label)}</b> (${fmtMoney(last.amount)})</span><strong class="mono text-primary">Suma: ${fmtMoney(finalTotal)}</strong>`;
+      } else if (state.pastSums.length > 0) {
+        const lastOp = state.pastSums[0];
+        mini.classList.remove('hidden');
+        mini.innerHTML = `<span>🕒 Historial: <b>${escapeHtml(lastOp.expr || 'Cuenta guardada')}</b></span><strong class="mono text-primary">${fmtMoney(lastOp.total)}</strong>`;
+      } else {
+        mini.classList.add('hidden');
+      }
+    }
+
     updateChange();
     updateTopbarBadge();
     renderPastSums();
@@ -364,35 +400,40 @@
     const timeStr = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
     state.pastSums.unshift({
       id: `p_${Date.now()}`,
+      kind: 'sum',
       time: timeStr,
       total: finalTotal,
       count: state.tape.length,
       items: structuredClone(state.tape)
     });
-    if (state.pastSums.length > 25) state.pastSums.length = 25;
+    if (state.pastSums.length > 40) state.pastSums.length = 40;
     state.tape = [];
     paidCash = 0;
     $('paidInput').value = '';
     saveState();
     renderTape();
-    toast(`✅ Cuenta de ${fmtMoney(finalTotal)} guardada en Anteriores`);
+    toast(`✅ Cuenta de ${fmtMoney(finalTotal)} guardada en Historial`);
   }
 
   function renderPastSums() {
     const box = $('pastHistoryList');
     if (!state.pastSums.length) {
-      box.innerHTML = `<p class="step-hint" style="padding:8px;">Todavía no hay cuentas guardadas.</p>`;
+      box.innerHTML = `<p class="step-hint" style="padding:16px;text-align:center;">Todavía no hay historial.<br>Haz una operación con <b>=</b> o guarda una lista con <b>🔄 Nueva suma</b> y aquí aparecerá.</p>`;
       return;
     }
-    box.innerHTML = state.pastSums.map((p, idx) => `
-      <div class="past-item" data-restore-idx="${idx}" title="Toca para ver de nuevo esta cuenta">
-        <div>
-          <strong class="mono">${p.time}</strong>
-          <span class="step-hint"> · ${p.count} renglones (toca para abrir)</span>
-        </div>
-        <strong class="mono text-primary">${fmtMoney(p.total)}</strong>
-      </div>
-    `).join('');
+    box.innerHTML = state.pastSums.map((p, idx) => {
+      const isOp = p.kind === 'op';
+      const title = isOp ? `🧮 ${escapeHtml(p.expr)}` : `🧾 Cuenta guardada (${p.count} renglones)`;
+      const hint = isOp ? `${p.time} · Toca para sumar a tu lista` : `${p.time} · Toca para volver a abrir`;
+      return `
+        <div class="past-item" data-restore-idx="${idx}">
+          <div style="min-width:0;">
+            <div style="font-weight:700;" class="mono">${title}</div>
+            <div class="step-hint">${hint}</div>
+          </div>
+          <strong class="mono text-primary" style="font-size:1.08rem;white-space:nowrap;">${fmtMoney(p.total)}</strong>
+        </div>`;
+    }).join('');
   }
 
   // ==================== GRANEL (SIN CATÁLOGO) ====================
@@ -564,21 +605,39 @@
       }
     });
 
-    $('newSumBtn').addEventListener('click', archiveAndResetTape);
-    $('toggleHistoryBtn').addEventListener('click', () => {
-      $('pastHistoryPanel').classList.toggle('hidden');
+    function setHistoryVisible(show) {
+      $('pastHistoryPanel').classList.toggle('hidden', !show);
+      $('activeTapeSection').classList.toggle('hidden', show);
+      $('toggleHistoryBtn').classList.toggle('btn-primary', show);
+      $('toggleHistoryBtn').classList.toggle('btn-soft', !show);
+    }
+
+    $('newSumBtn').addEventListener('click', () => {
+      setHistoryVisible(false);
+      archiveAndResetTape();
     });
+    $('toggleHistoryBtn').addEventListener('click', () => {
+      const willShow = $('pastHistoryPanel').classList.contains('hidden');
+      setHistoryVisible(willShow);
+    });
+    $('closeHistoryBtn')?.addEventListener('click', () => setHistoryVisible(false));
 
     $('pastHistoryList').addEventListener('click', (e) => {
       const row = e.target.closest('[data-restore-idx]');
       if (!row) return;
       const picked = state.pastSums[Number(row.dataset.restoreIdx)];
       if (!picked) return;
-      state.tape = structuredClone(picked.items);
-      saveState();
-      renderTape();
-      $('pastHistoryPanel').classList.add('hidden');
-      toast(`🕒 Cargaste la cuenta de las ${picked.time}`);
+      if (picked.kind === 'op') {
+        addEntryToTape(picked.total, picked.expr, `Desde historial (${picked.time})`);
+        setHistoryVisible(false);
+        toast(`＋ Sumado ${fmtMoney(picked.total)} a tu lista`);
+      } else {
+        state.tape = structuredClone(picked.items);
+        saveState();
+        renderTape();
+        setHistoryVisible(false);
+        toast(`🕒 Abriste la cuenta de las ${picked.time}`);
+      }
     });
 
     $('clearAllPastBtn').addEventListener('click', () => {
